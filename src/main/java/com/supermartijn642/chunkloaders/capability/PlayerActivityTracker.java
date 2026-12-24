@@ -10,6 +10,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.LevelResource;
@@ -25,7 +26,13 @@ public class PlayerActivityTracker {
 
     public static void registerCallbacks(){
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onPlayerJoin(handler.getPlayer()));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onPlayerLeave(handler.getPlayer()));
+        // Fabric API can fire this on a network thread, while everything here must only be used on the server thread
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            if(server.isSameThread())
+                onPlayerLeave(handler.getPlayer());
+            else
+                server.tell(new TickTask(server.getTickCount(), () -> onPlayerLeave(handler.getPlayer())));
+        });
         ServerTickEvents.START_SERVER_TICK.register(PlayerActivityTracker::onServerTick);
         ServerLifecycleEvents.SERVER_STARTING.register(PlayerActivityTracker::onServerStarting);
     }
