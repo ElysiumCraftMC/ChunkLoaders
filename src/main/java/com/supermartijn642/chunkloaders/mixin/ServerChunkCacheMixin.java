@@ -37,10 +37,11 @@ public class ServerChunkCacheMixin {
         locals = LocalCapture.CAPTURE_FAILHARD
     )
     private void tickChunks(CallbackInfo ci, long l, long m, boolean isDebug, LevelData levelData, ProfilerFiller profilerFiller, int randomTickSpeed, boolean bl2, int j, NaturalSpawner.SpawnState spawnState, List<?> chunks, boolean bl3, Iterator<?> chunkIterator, ServerChunkCache.ChunkAndHolder chunkAndHolder, LevelChunk chunk, ChunkPos chunkPos){
+        if(!ChunkLoadingCapability.get(this.level).castServer().getChunksToBeTicked().contains(chunkPos))
+            return;
         //noinspection DataFlowIssue
         ServerChunkCache cache = (ServerChunkCache)(Object)this;
-        if((!this.level.isNaturalSpawningAllowed(chunkPos) || !cache.chunkMap.anyPlayerCloseEnoughForSpawning(chunkPos) || !this.level.shouldTickBlocksAt(chunkPos.toLong()))
-            && ChunkLoadingCapability.get(this.level).castServer().getChunksToBeTicked().contains(chunkPos))
+        if(!this.level.isNaturalSpawningAllowed(chunkPos) || !cache.chunkMap.anyPlayerCloseEnoughForSpawning(chunkPos) || !this.level.shouldTickBlocksAt(chunkPos.toLong()))
             this.level.tickChunk(chunk, randomTickSpeed);
     }
 }
